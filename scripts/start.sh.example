@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Zak McKracken FM-Towns 中文版 啟動 script
+#
+# 用法：
+#   ./start.sh          前景啟動 (Ctrl+C 結束，看得到 stderr)
+#   ./start.sh bg       背景啟動 (systemd-run 託管，可在背景跑)
+#   ./start.sh stop     停止背景版
+#   ./start.sh log      跟背景版的 journal log
+#   ./start.sh debug    前景 + script trace (-d 5 --debugflags=SCRIPTS)
+
+set -e
+
+SCUMMVM=/home/anr2/zak-zh/tools/scummvm-src/scummvm
+GAMEDIR=/home/anr2/zak-zh/sandbox_final
+GAMEID=zaktowns
+UNIT=zak-zh
+
+case "${1:-fg}" in
+    fg|"")
+        exec "$SCUMMVM" --no-aspect-ratio -p "$GAMEDIR" "$GAMEID"
+        ;;
+    bg)
+        systemctl --user reset-failed "$UNIT" 2>/dev/null || true
+        systemd-run --user --unit="$UNIT" --quiet \
+            "$SCUMMVM" --no-aspect-ratio -p "$GAMEDIR" "$GAMEID"
+        echo "[$UNIT] started in background. 'log' 看 log，'stop' 停止"
+        ;;
+    stop)
+        systemctl --user stop "$UNIT" 2>/dev/null && echo "[$UNIT] stopped" || echo "[$UNIT] 沒在跑"
+        ;;
+    log)
+        journalctl --user -u "$UNIT" -f
+        ;;
+    debug)
+        exec "$SCUMMVM" --no-aspect-ratio -p "$GAMEDIR" -d 5 --debugflags=SCRIPTS "$GAMEID"
+        ;;
+    *)
+        echo "用法: $0 [fg|bg|stop|log|debug]"
+        exit 1
+        ;;
+esac

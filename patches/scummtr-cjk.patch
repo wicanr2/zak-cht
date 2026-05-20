@@ -1,0 +1,66 @@
+diff --git a/src/ScummTr/text.cpp b/src/ScummTr/text.cpp
+index ccb01e2..688c8bb 100644
+--- a/src/ScummTr/text.cpp
++++ b/src/ScummTr/text.cpp
+@@ -263,6 +263,33 @@ int Text::funcLen(byte c)
+ 	}
+ }
+ 
++// CJK-aware variant: returns -1 instead of throwing for unknown function ids.
++// Used by _checkMsg to treat 0xFE byte + non-escape next byte as a literal
++// double-byte char (e.g. GB18030/Big5 lead byte) rather than failing.
++int Text::funcLenSafe(byte c)
++{
++	switch (c)
++	{
++	case 0x01:
++	case 0x02:
++	case 0x03:
++	case 0x08:
++		return 0;
++	case 0x04:
++	case 0x05:
++	case 0x06:
++	case 0x07:
++	case 0x09:
++	case 0x0A:
++	case 0x0C:
++	case 0x0D:
++	case 0x0E:
++		return 2;
++	default:
++		return -1;
++	}
++}
++
+ void Text::_writeChar(byte b)
+ {
+ 	char c;
+@@ -477,7 +504,14 @@ void Text::_checkMsg(const std::string &s, int l)
+ 		}
+ 		else if (func)
+ 		{
+-			countdown = Text::funcLen((byte)s[i]);
++			// CJK-tolerant: if next byte is not a valid function id, treat
++			// previous 0xFF/0xFE as a literal byte (e.g. GBK/Big5 lead).
++			int len = Text::funcLenSafe((byte)s[i]);
++			if (len < 0) {
++				countdown = 0;
++			} else {
++				countdown = (size_t)len;
++			}
+ 			func = false;
+ 		}
+ 		else if ((byte)s[i] == 0xFF || (byte)s[i] == 0xFE)
+diff --git a/src/ScummTr/text.hpp b/src/ScummTr/text.hpp
+index b18b2d2..5e9d590 100644
+--- a/src/ScummTr/text.hpp
++++ b/src/ScummTr/text.hpp
+@@ -109,6 +109,7 @@ private:
+ 
+ public:
+ 	static int funcLen(byte c);
++	static int funcLenSafe(byte c);
+ 	static int getLengthRsc(FileHandle &f);
+ 	static int getLengthOldMsg(FileHandle &f);
+ 	static int getLengthMsg(FileHandle &f);

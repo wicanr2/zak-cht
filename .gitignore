@@ -1,0 +1,31 @@
+# 不要把遊戲檔 commit 進去
+*.LFL
+*.lfl
+00.lfl
+
+# scummtr 中間檔
+*scummio-tmp
+scummtr.txt
+
+# 字型輸出（依專案路徑生成）
+chinese_gb16x12.fnt
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 編譯產物
+*.o
+*.so
+*.dylib
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+*.swp
+*~
+.vscode/
+.idea/
